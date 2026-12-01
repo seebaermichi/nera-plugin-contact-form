@@ -8,7 +8,6 @@
         ".": "./index.js"
     },
     "bin": {
-        "publish-template": "bin/publish-template.js",
         "nera-contact-form": "bin/publish-template.js"
     },
     "scripts": {
@@ -19,6 +18,7 @@
         "prepare": "husky"
     },
     "files": [
+        "assets",
         "bin",
         "config",
         "index.js",
@@ -53,6 +53,9 @@
     "engines": {
         "node": ">=22.12.0"
     },
+    "peerDependencies": {
+        "@nera-static/core": ">=4.13.0"
+    },
     "dependencies": {
         "@nera-static/plugin-utils": "^1.10.0"
     },
@@ -67,7 +70,6 @@
     },
     "nera-stan": {
         "skip": {
-            "structure/plugin-tree": "temporary while the stage-3 migration runs: step 3 drops the generic publish-template bin and removes this entry",
             "structure/changelog-format": "temporary while the stage-3 migration runs: step 4 rewrites the README to the outline and the CHANGELOG bullets and removes this entry",
             "structure/readme-outline": "temporary while the stage-3 migration runs: step 4 rewrites the README to the outline and the CHANGELOG bullets and removes this entry"
         }

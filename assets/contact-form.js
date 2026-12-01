@@ -1,6 +1,7 @@
-// Client script for plugin-contact-form. Published to assets/js/contact-form.js
-// and loaded by the contact-form template. It is pure behavior: it contains no
-// user-facing text and no configuration. Everything it needs — messages,
+// Browser script of plugin-contact-form. Every build copies it to
+// public/_nera/contact-form.js, where the contact-form template loads it. It
+// is pure behavior: it contains no user-facing text and no configuration.
+// Everything it needs — messages,
 // checkbox labels, the subject, the honeypot field name, the error class — is
 // read at runtime from the inert JSON block the template renders
 // (`[data-contact-config]`), so all of it stays configurable and translatable

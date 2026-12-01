@@ -1,9 +1,9 @@
 //- Contact form partial (plugin-contact-form).
 //-
-//- On submit the shipped client script — published to
-//- `assets/js/contact-form.js` and loaded at the foot of this file — builds a
-//- `mailto:` link and opens the visitor's mail client. There is no backend and
-//- nothing is submitted over the network.
+//- On submit the plugin's browser script — copied to
+//- `public/_nera/contact-form.js` by every build and loaded at the foot of
+//- this file — builds a `mailto:` link and opens the visitor's mail client.
+//- There is no backend and nothing is submitted over the network.
 //-
 //- TRANSLATIONS: every user-facing string (labels, placeholders, subject,
 //- messages, checkbox Yes/No) is a translation key resolved here through the
@@ -161,4 +161,4 @@ if cf && cf.fields && cf.fields.length > 0
 
         button.contact-form__submit(type='submit') #{tr(cf.submitLabel)}
 
-    script(src='/js/contact-form.js')
+    script(src='/_nera/contact-form.js')

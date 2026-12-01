@@ -35,7 +35,7 @@ describe('views/contact-form.pug', () => {
         expect(html).toContain('type="application/json"')
         expect(html).toContain('data-contact-config')
         expect(html).toContain('contact-form__field--text')
-        expect(html).toContain('src="/js/contact-form.js"')
+        expect(html).toContain('src="/_nera/contact-form.js"')
     })
 
     it('escapes a "<" so a stray </script> in a value cannot break the block', () => {

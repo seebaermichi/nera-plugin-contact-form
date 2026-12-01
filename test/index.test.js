@@ -1,7 +1,9 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { captureConsole, useSiteCwd } from '@nera-static/test-utils'
 import * as plugin from '../index.js'
-import { appFor } from './helpers.js'
+import { appFor, ROOT } from './helpers.js'
 
 const CONFIG = `
 recipient: hello@example.com
@@ -28,9 +30,13 @@ beforeEach(() => {
 })
 
 describe('plugin hooks', () => {
-    it('exports a synchronous getAppData, as core expects', () => {
-        expect(Object.keys(plugin)).toContain('getAppData')
+    it('exports the two hooks and nothing else', () => {
+        expect(Object.keys(plugin).sort()).toEqual(['getAppData', 'getAssets'])
+    })
+
+    it('exports synchronous hooks, as core expects', () => {
         expect(plugin.getAppData.constructor.name).toBe('Function')
+        expect(plugin.getAssets.constructor.name).toBe('Function')
     })
 
     it('tolerates being called without app data', () => {
@@ -38,6 +44,36 @@ describe('plugin hooks', () => {
 
         expect(plugin.getAppData({})).toEqual({})
         expect(plugin.getAppData()).toEqual({})
+    })
+})
+
+describe('the core guard', () => {
+    const site = (version) => useSiteCwd({
+        'node_modules/@nera-static/core/package.json': JSON.stringify({ name: '@nera-static/core', version }),
+    })
+
+    it('fails the build on a core without the getAssets hook', () => {
+        site('4.12.0')
+
+        expect(() => plugin.getAppData({ app: {} })).toThrow(
+            'plugin-contact-form: @nera-static/core 4.12.0 is too old; it needs >= 4.13.0 ' +
+                '(the getAssets hook, which ships the form script).',
+        )
+    })
+
+    it('passes on the first core with the hook', () => {
+        site('4.13.0')
+
+        expect(() => plugin.getAppData({ app: {} })).not.toThrow()
+    })
+})
+
+describe('getAssets', () => {
+    it('ships the browser script to _nera/contact-form.js', () => {
+        const entries = plugin.getAssets()
+
+        expect(entries).toEqual([{ from: path.join(ROOT, 'assets/contact-form.js'), to: '_nera/contact-form.js' }])
+        expect(fs.statSync(entries[0].from).isFile()).toBe(true)
     })
 })
 

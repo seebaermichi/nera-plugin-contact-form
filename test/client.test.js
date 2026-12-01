@@ -11,7 +11,7 @@ import { appFor, renderForm, ROOT } from './helpers.js'
 // JSON block the template renders — so these tests drive the real chain:
 // YAML -> getAppData -> template -> client.
 const clientSource = fs.readFileSync(
-    path.join(ROOT, 'views/contact-form.js'),
+    path.join(ROOT, 'assets/contact-form.js'),
     'utf-8',
 )
 
