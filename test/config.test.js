@@ -89,6 +89,29 @@ describe('normalizeConfig', () => {
         ])
     })
 
+    // 1.x ignored an empty or blank string silently. The outcome is the same
+    // (the default), but the shared reader says so.
+    it('warns about an empty or blank string and keeps the default', () => {
+        const config = normalize({
+            recipient: '',
+            honeypot: '',
+            subject: '',
+            submit_label: '  ',
+            intro_text: '',
+            consent_text: '   ',
+        })
+
+        expect(config).toEqual(defaults())
+        expect(warnings()).toEqual([
+            `${prefix}invalid recipient "", ignoring it`,
+            `${prefix}invalid honeypot "", using "website"`,
+            `${prefix}invalid subject "", using "Contact form message"`,
+            `${prefix}invalid submit_label "  ", using "Send message"`,
+            `${prefix}invalid intro_text "", ignoring it`,
+            `${prefix}invalid consent_text "   ", ignoring it`,
+        ])
+    })
+
     it('accepts jsassembly and warns about any other obfuscation', () => {
         expect(normalize({ obfuscation: 'jsassembly' }).obfuscation).toBe('jsassembly')
         expect(normalize({ obfuscation: 'entities' }).obfuscation).toBe('entities')

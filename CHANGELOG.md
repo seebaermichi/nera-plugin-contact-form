@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 -   `config/contact-form.yaml` is read from the folder `folders.config` in `config/app.yaml` names, `config/` by default. The plugin used to read `config/` only.
--   Config checks: an unknown key (`recipent:`, also a name every JavaScript object inherits such as `constructor:`) and a value of the wrong type (`recipient: 42`, `subject: true`, `fields:` that is no list) each print a warning naming `config/contact-form.yaml`, and the default is used. Before, such a value was ignored silently.
+-   Config checks: an unknown key (`recipent:`, also a name every JavaScript object inherits such as `constructor:`), a value of the wrong type (`recipient: 42`, `subject: true`, `fields:` that is no list) and an empty or blank string (`subject: ""`, `intro_text: "  "`, `honeypot: ""`) each print a warning naming `config/contact-form.yaml`, and the default is used. Before, such a value was ignored silently; the form itself is unchanged. To leave a key unset without a warning, remove it or leave its value empty (`intro_text:`).
 
 ### Removed
 

@@ -196,8 +196,10 @@ is not set, and the form does not render. The build still succeeds.
 | `consent_text` | none | HTML shown above the submit button |
 | `fields` | `[]` | the form fields, in order; at least one is required |
 
-A key the plugin does not know, or a value of the wrong type, prints a warning
-and the default is used (see [Warnings](#️-warnings)).
+A key the plugin does not know, a value of the wrong type, or an empty or blank
+string (`intro_text: ""`) prints a warning and the default is used (see
+[Warnings](#️-warnings)). To leave a key unset, remove it or leave its value
+empty (`intro_text:`).
 
 ```yaml
 # ── Recipient & spam protection ──
@@ -529,6 +531,7 @@ Each problem prints one line and the build goes on:
 ⚠️ plugin-contact-form: config/contact-form.yaml: field "topic" is a select with no valid options.
 ⚠️ plugin-contact-form: config/contact-form.yaml: invalid obfuscation "js-assembly", using "entities"
 ⚠️ plugin-contact-form: config/contact-form.yaml: invalid recipient 42, ignoring it
+⚠️ plugin-contact-form: config/contact-form.yaml: invalid subject "", using "Contact form message"
 ⚠️ plugin-contact-form: config/contact-form.yaml: ignoring unknown key "recipent"
 ```
 
