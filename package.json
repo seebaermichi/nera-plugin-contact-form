@@ -22,6 +22,7 @@
         "bin",
         "config",
         "index.js",
+        "src",
         "views",
         "CHANGELOG.md"
     ],
@@ -66,9 +67,6 @@
     },
     "nera-stan": {
         "skip": {
-            "nera/hook-shape": "temporary while the stage-3 migration runs: step 2 moves the logic into src/ behind a hooks-only index.js, puts the tests on @nera-static/test-utils and removes this entry",
-            "nera/shared-logger": "temporary while the stage-3 migration runs: step 2 moves the logic into src/ behind a hooks-only index.js, puts the tests on @nera-static/test-utils and removes this entry",
-            "nera/test-no-chdir": "temporary while the stage-3 migration runs: step 2 moves the logic into src/ behind a hooks-only index.js, puts the tests on @nera-static/test-utils and removes this entry",
             "structure/plugin-tree": "temporary while the stage-3 migration runs: step 3 drops the generic publish-template bin and removes this entry",
             "structure/changelog-format": "temporary while the stage-3 migration runs: step 4 rewrites the README to the outline and the CHANGELOG bullets and removes this entry",
             "structure/readme-outline": "temporary while the stage-3 migration runs: step 4 rewrites the README to the outline and the CHANGELOG bullets and removes this entry"

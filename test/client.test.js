@@ -1,17 +1,8 @@
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
-import pug from 'pug'
-import { fileURLToPath } from 'node:url'
 import { Window } from 'happy-dom'
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { getAppData } from '../index.js'
-
-const REPO_ROOT = path.resolve(
-    path.dirname(fileURLToPath(import.meta.url)),
-    '..',
-)
-const TEMPLATE = path.join(REPO_ROOT, 'views/contact-form.pug')
+import { describe, expect, it } from 'vitest'
+import { appFor, renderForm, ROOT } from './helpers.js'
 
 // The shipped client is a plain browser script, not a module. It is run with
 // `document` and `window` passed in (via `new Function`) so each test gets its
@@ -20,12 +11,9 @@ const TEMPLATE = path.join(REPO_ROOT, 'views/contact-form.pug')
 // JSON block the template renders — so these tests drive the real chain:
 // YAML -> getAppData -> template -> client.
 const clientSource = fs.readFileSync(
-    path.join(REPO_ROOT, 'views/contact-form.js'),
+    path.join(ROOT, 'views/contact-form.js'),
     'utf-8',
 )
-
-let tmpDir
-let originalCwd
 
 const BASE_FIELDS = `
     - name: name
@@ -52,19 +40,11 @@ ${extra}
 fields:${BASE_FIELDS}
 `
 
-// Write a config, build the form through the real hook, render the template
-// (with an optional `t` translation map, exactly as the generator supplies one)
-// and run the client against it.
+// Build the form through the real hook for a config, render the template
+// (with an optional translation map, as core supplies `t`) and run the client
+// against it.
 const boot = (configYaml, translations) => {
-    fs.writeFileSync(
-        path.join(tmpDir, 'config/contact-form.yaml'),
-        configYaml,
-    )
-    const app = getAppData({ app: {} })
-    const t = translations
-        ? (key) => (key in translations ? translations[key] : key)
-        : undefined
-    const html = pug.renderFile(TEMPLATE, { app, t })
+    const html = renderForm(appFor(configYaml), translations)
 
     const window = new Window({ url: 'https://site.test/' })
     const { document } = window
@@ -93,18 +73,6 @@ const fillValid = ({ set }) => {
     set('email', 'jane@example.com')
     set('message', 'Hello there')
 }
-
-beforeAll(() => {
-    originalCwd = process.cwd()
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nera-contact-client-'))
-    fs.mkdirSync(path.join(tmpDir, 'config'), { recursive: true })
-    process.chdir(tmpDir)
-})
-
-afterAll(() => {
-    process.chdir(originalCwd)
-    fs.rmSync(tmpDir, { recursive: true, force: true })
-})
 
 describe('honeypot', () => {
     it('silently drops a submission that fills the decoy field', () => {
