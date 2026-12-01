@@ -41,7 +41,7 @@ function setupForm(form) {
                 element.name &&
                 !element.hasAttribute('data-contact-field') &&
                 element.type !== 'submit' &&
-                element.type !== 'button'
+                element.type !== 'button',
         )
         if (trap && trap.value.trim() !== '') {
             return
@@ -110,7 +110,7 @@ function readRecipient(form) {
     if (codesEl) {
         try {
             const codes = JSON.parse(
-                codesEl.getAttribute('data-contact-recipient-codes')
+                codesEl.getAttribute('data-contact-recipient-codes'),
             )
             if (Array.isArray(codes)) {
                 return String.fromCharCode.apply(null, codes)
@@ -175,7 +175,7 @@ function findMissingRequired(fields) {
                 return
             }
             const checked = fields.some(
-                (other) => other.name === name && other.checked
+                (other) => other.name === name && other.checked,
             )
             seenRadioGroups[name] = checked
             if (!checked) {

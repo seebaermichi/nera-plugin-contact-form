@@ -1,5 +1,5 @@
 import { getConfig } from '@nera-static/plugin-utils'
-import path from 'path'
+import path from 'node:path'
 
 // Defaults live here — in the plugin's config layer — never in the shipped
 // browser script. Every user-facing value below is treated as a translation
@@ -126,7 +126,7 @@ function normalizeFields(fields) {
                 Array.isArray(field)
             ) {
                 console.warn(
-                    '⚠️ plugin-contact-form: ignoring a field that is not a mapping.'
+                    '⚠️ plugin-contact-form: ignoring a field that is not a mapping.',
                 )
                 return null
             }
@@ -135,7 +135,7 @@ function normalizeFields(fields) {
 
             if (!name) {
                 console.warn(
-                    '⚠️ plugin-contact-form: ignoring a field with no `name`.'
+                    '⚠️ plugin-contact-form: ignoring a field with no `name`.',
                 )
                 return null
             }
@@ -147,7 +147,7 @@ function normalizeFields(fields) {
 
             if (!SUPPORTED_TYPES.includes(type)) {
                 console.warn(
-                    `⚠️ plugin-contact-form: unknown field type "${type}" for "${name}", falling back to "text".`
+                    `⚠️ plugin-contact-form: unknown field type "${type}" for "${name}", falling back to "text".`,
                 )
                 type = 'text'
             }
@@ -168,7 +168,7 @@ function normalizeFields(fields) {
                 options.length === 0
             ) {
                 console.warn(
-                    `⚠️ plugin-contact-form: field "${name}" is a ${type} with no valid options.`
+                    `⚠️ plugin-contact-form: field "${name}" is a ${type} with no valid options.`,
                 )
             }
 
@@ -205,7 +205,7 @@ export function getAppData(data) {
 
     if (!recipient) {
         console.warn(
-            '⚠️ plugin-contact-form: no `recipient` configured — the contact form will not render.'
+            '⚠️ plugin-contact-form: no `recipient` configured — the contact form will not render.',
         )
         return app
     }
@@ -214,7 +214,7 @@ export function getAppData(data) {
 
     if (fields.length === 0) {
         console.warn(
-            '⚠️ plugin-contact-form: no valid `fields` configured — the contact form will not render.'
+            '⚠️ plugin-contact-form: no valid `fields` configured — the contact form will not render.',
         )
         return app
     }
@@ -231,7 +231,8 @@ export function getAppData(data) {
     // than fail silently. Output is unchanged.
     if (fields.some((field) => field.name === honeypot)) {
         console.warn(
-            `⚠️ plugin-contact-form: field "${honeypot}" has the same name as the honeypot — set \`honeypot:\` to a name no field uses.`
+            `⚠️ plugin-contact-form: field "${honeypot}" has the same name as the honeypot — ` +
+                'set `honeypot:` to a name no field uses.',
         )
     }
 
@@ -249,18 +250,18 @@ export function getAppData(data) {
         messages: {
             required: nonEmptyString(
                 config.error_required,
-                DEFAULT_ERROR_REQUIRED
+                DEFAULT_ERROR_REQUIRED,
             ),
             email: nonEmptyString(config.error_email, DEFAULT_ERROR_EMAIL),
         },
         booleanLabels: {
             checked: nonEmptyString(
                 config.checkbox_checked_label,
-                DEFAULT_CHECKBOX_CHECKED
+                DEFAULT_CHECKBOX_CHECKED,
             ),
             unchecked: nonEmptyString(
                 config.checkbox_unchecked_label,
-                DEFAULT_CHECKBOX_UNCHECKED
+                DEFAULT_CHECKBOX_UNCHECKED,
             ),
         },
         fields,

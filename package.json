@@ -3,12 +3,6 @@
     "version": "1.1.2",
     "description": "A plugin for the Nera static site generator that renders a backend-free contact form which builds a mailto: link from configurable fields on submit.",
     "main": "index.js",
-    "scripts": {
-        "publish-template": "node ./bin/publish-template.js",
-        "lint": "eslint .",
-        "test": "vitest",
-        "prepare": "husky"
-    },
     "type": "module",
     "exports": {
         ".": "./index.js"
@@ -17,13 +11,19 @@
         "publish-template": "bin/publish-template.js",
         "nera-contact-form": "bin/publish-template.js"
     },
+    "scripts": {
+        "publish-template": "node ./bin/publish-template.js",
+        "lint": "nera-stan",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "prepare": "husky"
+    },
     "files": [
         "bin",
         "config",
-        "views",
         "index.js",
-        "CHANGELOG.md",
-        "LICENSE"
+        "views",
+        "CHANGELOG.md"
     ],
     "keywords": [
         "nera",
@@ -48,18 +48,30 @@
     "publishConfig": {
         "access": "public"
     },
-    "dependencies": {
-        "@nera-static/plugin-utils": "^1.5.0"
-    },
+    "sideEffects": false,
     "engines": {
-        "node": ">=20.0.0"
+        "node": ">=22.12.0"
+    },
+    "dependencies": {
+        "@nera-static/plugin-utils": "^1.10.0"
     },
     "devDependencies": {
-        "eslint": "^10.7.0",
+        "@nera-static/core": "^4.20.0",
+        "@nera-static/stan": "^1.2.0",
+        "@nera-static/test-utils": "^1.1.0",
         "happy-dom": "^21.0.3",
         "husky": "^9.1.7",
         "pug": "^3.0.3",
         "vitest": "^5.0.0"
     },
-    "sideEffects": false
+    "nera-stan": {
+        "skip": {
+            "nera/hook-shape": "temporary while the stage-3 migration runs: step 2 moves the logic into src/ behind a hooks-only index.js, puts the tests on @nera-static/test-utils and removes this entry",
+            "nera/shared-logger": "temporary while the stage-3 migration runs: step 2 moves the logic into src/ behind a hooks-only index.js, puts the tests on @nera-static/test-utils and removes this entry",
+            "nera/test-no-chdir": "temporary while the stage-3 migration runs: step 2 moves the logic into src/ behind a hooks-only index.js, puts the tests on @nera-static/test-utils and removes this entry",
+            "structure/plugin-tree": "temporary while the stage-3 migration runs: step 3 drops the generic publish-template bin and removes this entry",
+            "structure/changelog-format": "temporary while the stage-3 migration runs: step 4 rewrites the README to the outline and the CHANGELOG bullets and removes this entry",
+            "structure/readme-outline": "temporary while the stage-3 migration runs: step 4 rewrites the README to the outline and the CHANGELOG bullets and removes this entry"
+        }
+    }
 }

@@ -1,8 +1,8 @@
-import fs from 'fs'
-import os from 'os'
-import path from 'path'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import pug from 'pug'
-import { fileURLToPath } from 'url'
+import { fileURLToPath } from 'node:url'
 import {
     describe,
     it,
@@ -16,7 +16,7 @@ import { getAppData } from '../index.js'
 
 const REPO_ROOT = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
-    '..'
+    '..',
 )
 const TEMPLATE = path.join(REPO_ROOT, 'views/contact-form.pug')
 
@@ -59,7 +59,7 @@ const render = (locals, translations) => {
 
 const parseConfigBlock = (html) => {
     const match = html.match(
-        /<script type="application\/json" data-contact-config[^>]*>(.*?)<\/script>/
+        /<script type="application\/json" data-contact-config[^>]*>(.*?)<\/script>/,
     )
     return match ? JSON.parse(match[1]) : null
 }
@@ -144,7 +144,7 @@ describe('getAppData', () => {
 describe('field normalization', () => {
     it('defaults an unknown type to text', () => {
         writeConfig(
-            'recipient: a@b.com\nfields:\n  - name: n\n    label: N\n    type: color\n'
+            'recipient: a@b.com\nfields:\n  - name: n\n    label: N\n    type: color\n',
         )
 
         expect(getAppData(appData()).contactForm.fields[0].type).toBe('text')
@@ -160,7 +160,7 @@ describe('field normalization', () => {
                 '  -',
                 '  - just-a-string',
                 '  - label: no-name',
-            ].join('\n')
+            ].join('\n'),
         )
 
         const { contactForm } = getAppData(appData())
@@ -181,7 +181,7 @@ describe('field normalization', () => {
                 '    options:',
                 '      - general',
                 '      - { value: sup, label: Support }',
-            ].join('\n')
+            ].join('\n'),
         )
 
         const [field] = getAppData(appData()).contactForm.fields
@@ -195,13 +195,13 @@ describe('field normalization', () => {
     it('warns when a field shares the honeypot name, without changing output', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
         writeConfig(
-            'recipient: a@b.com\nfields:\n  - name: website\n    label: Website\n'
+            'recipient: a@b.com\nfields:\n  - name: website\n    label: Website\n',
         )
 
         const { contactForm } = getAppData(appData())
 
         expect(warn).toHaveBeenCalledWith(
-            expect.stringContaining('same name as the honeypot')
+            expect.stringContaining('same name as the honeypot'),
         )
         expect(contactForm.honeypot).toBe('website')
         expect(contactForm.fields.map((field) => field.name)).toEqual([
@@ -238,7 +238,7 @@ describe('recipient obfuscation', () => {
         expect(contactForm.recipientMode).toBe('jsassembly')
         expect(contactForm).not.toHaveProperty('recipient')
         expect(
-            String.fromCharCode(...JSON.parse(contactForm.recipientCodes))
+            String.fromCharCode(...JSON.parse(contactForm.recipientCodes)),
         ).toBe('hello@example.com')
     })
 
@@ -322,7 +322,7 @@ describe('template rendering', () => {
     it('escapes a "<" so a stray </script> in a value cannot break the block', () => {
         writeConfig(
             'recipient: a@b.com\nsubject: "a </script> b"\n' +
-                'fields:\n  - name: x\n    label: X\n'
+                'fields:\n  - name: x\n    label: X\n',
         )
 
         const html = render({ app: getAppData(appData()) })
@@ -341,7 +341,7 @@ describe('template rendering', () => {
 
     it('escapes field labels that contain markup', () => {
         writeConfig(
-            'recipient: a@b.com\nfields:\n  - name: x\n    label: "<b>hi</b>"\n'
+            'recipient: a@b.com\nfields:\n  - name: x\n    label: "<b>hi</b>"\n',
         )
 
         const html = render({ app: getAppData(appData()) })

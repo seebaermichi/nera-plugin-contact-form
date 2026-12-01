@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import path from 'path'
-import { fileURLToPath } from 'url'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { getConfig } from '@nera-static/plugin-utils'
 
 // `nera add contact-form` copies this file into a site that has none. A sample

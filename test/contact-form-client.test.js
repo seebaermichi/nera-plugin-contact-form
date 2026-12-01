@@ -1,15 +1,15 @@
-import fs from 'fs'
-import os from 'os'
-import path from 'path'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import pug from 'pug'
-import { fileURLToPath } from 'url'
+import { fileURLToPath } from 'node:url'
 import { Window } from 'happy-dom'
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { getAppData } from '../index.js'
 
 const REPO_ROOT = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
-    '..'
+    '..',
 )
 const TEMPLATE = path.join(REPO_ROOT, 'views/contact-form.pug')
 
@@ -21,7 +21,7 @@ const TEMPLATE = path.join(REPO_ROOT, 'views/contact-form.pug')
 // YAML -> getAppData -> template -> client.
 const clientSource = fs.readFileSync(
     path.join(REPO_ROOT, 'views/contact-form.js'),
-    'utf-8'
+    'utf-8',
 )
 
 let tmpDir
@@ -58,7 +58,7 @@ fields:${BASE_FIELDS}
 const boot = (configYaml, translations) => {
     fs.writeFileSync(
         path.join(tmpDir, 'config/contact-form.yaml'),
-        configYaml
+        configYaml,
     )
     const app = getAppData({ app: {} })
     const t = translations
@@ -78,7 +78,7 @@ const boot = (configYaml, translations) => {
         document
             .querySelector('[data-contact-form]')
             .dispatchEvent(
-                new window.Event('submit', { cancelable: true, bubbles: true })
+                new window.Event('submit', { cancelable: true, bubbles: true }),
             )
 
     const set = (name, value) => {
@@ -116,7 +116,7 @@ describe('honeypot', () => {
 
         expect(ctx.location.href).toBe(null)
         expect(
-            ctx.document.querySelector('[data-contact-status]').textContent
+            ctx.document.querySelector('[data-contact-status]').textContent,
         ).toBe('')
     })
 
@@ -163,10 +163,10 @@ describe('required-field validation', () => {
 
         expect(ctx.location.href).toBe(null)
         expect(
-            ctx.document.querySelector('[data-contact-status]').textContent
+            ctx.document.querySelector('[data-contact-status]').textContent,
         ).toBe('REQUIRED')
         expect(
-            ctx.document.querySelectorAll('.contact-form__input--error').length
+            ctx.document.querySelectorAll('.contact-form__input--error').length,
         ).toBeGreaterThan(0)
     })
 
@@ -175,7 +175,7 @@ describe('required-field validation', () => {
 
         ctx.submit()
         expect(
-            ctx.document.querySelectorAll('.contact-form__input--error').length
+            ctx.document.querySelectorAll('.contact-form__input--error').length,
         ).toBeGreaterThan(0)
 
         fillValid(ctx)
@@ -183,10 +183,10 @@ describe('required-field validation', () => {
 
         expect(ctx.location.href).toContain('mailto:')
         expect(
-            ctx.document.querySelectorAll('.contact-form__input--error').length
+            ctx.document.querySelectorAll('.contact-form__input--error').length,
         ).toBe(0)
         expect(
-            ctx.document.querySelector('[data-contact-status]').textContent
+            ctx.document.querySelector('[data-contact-status]').textContent,
         ).toBe('')
     })
 })
@@ -202,7 +202,7 @@ describe('email validation', () => {
 
         expect(ctx.location.href).toBe(null)
         expect(
-            ctx.document.querySelector('[data-contact-status]').textContent
+            ctx.document.querySelector('[data-contact-status]').textContent,
         ).toBe('BAD EMAIL')
     })
 
@@ -235,8 +235,8 @@ fields:
     it('writes the configured checked label into the body', () => {
         const ctx = boot(
             withCheckbox(
-                'checkbox_checked_label: Ja\ncheckbox_unchecked_label: Nein'
-            )
+                'checkbox_checked_label: Ja\ncheckbox_unchecked_label: Nein',
+            ),
         )
         ctx.set('name', 'Hans')
         ctx.document.querySelector('[name="news"]').checked = true
@@ -250,8 +250,8 @@ fields:
     it('writes the configured unchecked label when left empty', () => {
         const ctx = boot(
             withCheckbox(
-                'checkbox_checked_label: Ja\ncheckbox_unchecked_label: Nein'
-            )
+                'checkbox_checked_label: Ja\ncheckbox_unchecked_label: Nein',
+            ),
         )
         ctx.set('name', 'Hans')
 
@@ -308,7 +308,7 @@ fields:
         ctx.submit()
 
         expect(
-            ctx.document.querySelector('[data-contact-status]').textContent
+            ctx.document.querySelector('[data-contact-status]').textContent,
         ).toBe('Bitte ausfüllen')
     })
 })
