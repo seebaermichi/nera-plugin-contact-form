@@ -36,7 +36,7 @@ const DEFAULTS = Object.freeze({
 })
 
 // A name: trimmed text. A bad value warns and keeps the default.
-const readName = (key) => (value, current, reader) =>
+const readTrimmed = (key) => (value, current, reader) =>
     isText(value) ? value.trim() : reader.bad(key, value, current)
 
 // A translation key (or the final text): kept verbatim, since it is looked up
@@ -51,9 +51,9 @@ const readFields = (value, current, reader) =>
     Array.isArray(value) ? normalizeFields(value, { warn: reader.warn }) : reader.bad('fields', value, current)
 
 const READERS = {
-    recipient: readName('recipient'),
+    recipient: readTrimmed('recipient'),
     obfuscation: readObfuscation,
-    honeypot: readName('honeypot'),
+    honeypot: readTrimmed('honeypot'),
     subject: readKey('subject'),
     submit_label: readKey('submit_label'),
     error_required: readKey('error_required'),

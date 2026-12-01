@@ -1,6 +1,6 @@
 {
     "name": "@nera-static/plugin-contact-form",
-    "version": "1.1.2",
+    "version": "2.0.0",
     "description": "A plugin for the Nera static site generator that renders a backend-free contact form which builds a mailto: link from configurable fields on submit.",
     "main": "index.js",
     "type": "module",
@@ -67,11 +67,5 @@
         "husky": "^9.1.7",
         "pug": "^3.0.3",
         "vitest": "^5.0.0"
-    },
-    "nera-stan": {
-        "skip": {
-            "structure/changelog-format": "temporary while the stage-3 migration runs: step 4 rewrites the README to the outline and the CHANGELOG bullets and removes this entry",
-            "structure/readme-outline": "temporary while the stage-3 migration runs: step 4 rewrites the README to the outline and the CHANGELOG bullets and removes this entry"
-        }
     }
 }
