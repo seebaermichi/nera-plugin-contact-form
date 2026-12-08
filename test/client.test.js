@@ -292,19 +292,87 @@ fields:
       type: radio
       required: ${required}
       options:
-          - { value: a, label: A }
-          - { value: b, label: B }
+          - { value: a, label: Mornings }
+          - { value: b, label: Evenings }
 `
 
-    it('includes only the checked radio in the body', () => {
+    const withSelect = (required) => `
+recipient: hi@x.com
+subject: S
+honeypot: website
+fields:
+    - name: topic
+      label: Topic
+      type: select
+      required: ${required}
+      options:
+          - { value: quote, label: A quote }
+          - { value: repair, label: A repair }
+`
+
+    const bodyOf = (ctx) =>
+        decodeURIComponent(ctx.location.href.split('&body=')[1])
+
+    it('writes only the checked radio, by the label the visitor read', () => {
         const ctx = boot(withRadio(false))
         ctx.document.querySelector('#contact-pref-1').checked = true
 
         ctx.submit()
 
-        const body = decodeURIComponent(ctx.location.href.split('&body=')[1])
-        expect(body).toContain('Preference: b')
-        expect(body).not.toContain('Preference: a')
+        const body = bodyOf(ctx)
+        expect(body).toContain('Preference: Evenings')
+        expect(body).not.toContain('Mornings')
+        expect(body).not.toContain('Preference: b')
+    })
+
+    it('writes the translated label of the checked radio', () => {
+        const ctx = boot(withRadio(false), { Evenings: 'Abends' })
+        ctx.document.querySelector('#contact-pref-1').checked = true
+
+        ctx.submit()
+
+        expect(bodyOf(ctx)).toContain('Preference: Abends')
+    })
+
+    it('falls back to the value when a custom template gives a radio no label', () => {
+        const ctx = boot(withRadio(false))
+        const radio = ctx.document.querySelector('#contact-pref-1')
+        radio.closest('label').replaceWith(radio)
+        radio.checked = true
+
+        ctx.submit()
+
+        expect(bodyOf(ctx)).toContain('Preference: b')
+    })
+
+    it('writes the selected option by its label, not its value', () => {
+        const ctx = boot(withSelect(false))
+        ctx.document.querySelector('#contact-topic').value = 'repair'
+
+        ctx.submit()
+
+        const body = bodyOf(ctx)
+        expect(body).toContain('Topic: A repair')
+        expect(body).not.toContain('Topic: repair')
+    })
+
+    it('writes the first option of an optional select left untouched', () => {
+        const ctx = boot(withSelect(false))
+
+        ctx.submit()
+
+        expect(bodyOf(ctx)).toContain('Topic: A quote')
+    })
+
+    it('keeps a required select without a choice from building the mail', () => {
+        const ctx = boot(withSelect(true))
+
+        ctx.submit()
+        expect(ctx.location.href).toBe(null)
+
+        ctx.document.querySelector('#contact-topic').value = 'quote'
+        ctx.submit()
+        expect(bodyOf(ctx)).toContain('Topic: A quote')
     })
 
     it('requires at least one radio when the group is required', () => {

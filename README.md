@@ -267,7 +267,8 @@ defaults. Configuration is read fresh on every build.
   one option must be chosen; for a `checkbox` it means the box must be **ticked**
   — the way to build a consent checkbox.
 - **`options`** (for `select` and `radio`) accept either a scalar (used as both
-  value and label) or a `{ value, label }` mapping. A `select` or `radio` with no
+  value and label) or a `{ value, label }` mapping. The email carries the
+  chosen option's label, as the visitor read it. A `select` or `radio` with no
   valid options still renders, empty, and logs a warning.
 - A **required `select`** gets an empty, disabled `…` first option, so nothing
   is pre-selected and the visitor must choose. An optional `select` starts on

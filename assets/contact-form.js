@@ -136,8 +136,26 @@ function fieldType(field) {
     return (field.getAttribute('type') || field.tagName || '').toLowerCase()
 }
 
+// The text the visitor read for a radio: the template wraps each radio in the
+// <label> that carries its option label. A customized template without one
+// mails the value instead.
+function radioText(field) {
+    const label = field.closest('label')
+    const text = label ? label.textContent.replace(/\s+/g, ' ').trim() : ''
+    return text || field.value
+}
+
+// The text the visitor read for a select: its selected option's label, or the
+// value when that option has no text.
+function selectText(field) {
+    const option = field.options[field.selectedIndex]
+    const text = option ? option.text.trim() : ''
+    return text || field.value
+}
+
 // Returns `{ label, value }` for the email body, or null for a control that
-// contributes nothing (an unchecked radio in a group).
+// contributes nothing (an unchecked radio in a group). A radio or select is
+// written by the label the visitor chose, not by its value.
 function collectValue(field, booleanLabels) {
     const label = field.getAttribute('data-contact-label') || field.name || ''
     const type = fieldType(field)
@@ -153,7 +171,11 @@ function collectValue(field, booleanLabels) {
         if (!field.checked) {
             return null
         }
-        return { label, value: field.value }
+        return { label, value: radioText(field) }
+    }
+
+    if (type === 'select') {
+        return { label, value: selectText(field) }
     }
 
     return { label, value: field.value }

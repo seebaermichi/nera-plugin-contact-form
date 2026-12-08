@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.1] - 2026-12-08
+
+### Fixed
+
+-   A `radio` or `select` field is written into the email by the label the visitor chose, not by its option's `value`. A form with `{ value: repair, label: A repair }` mailed `Topic: repair`; it now mails `Topic: A repair`, translated like the form. A customized template whose radio has no surrounding `<label>` still mails the value.
+
 ## [2.0.0] - 2026-12-01
 
 ### Changed
