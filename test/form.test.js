@@ -65,6 +65,24 @@ describe('buildContactForm', () => {
         expect(contactForm).toMatchObject({ introText: 'Hi', consentText: 'OK' })
     })
 
+    it('carries subjectField only when a valid subject_field is set', () => {
+        const raw = { recipient: 'a@b.c', fields: FIELDS }
+        const withKey = build({ ...raw, subject_field: 'name' })
+        const withBadKey = build({ ...raw, subject_field: 'nope' })
+
+        expect(withKey).toEqual({ contactForm: { ...build(raw).contactForm, subjectField: 'name' }, warnings: [] })
+        expect(withBadKey.contactForm).toEqual(build(raw).contactForm)
+        expect(withBadKey.contactForm).not.toHaveProperty('subjectField')
+        expect(withBadKey.warnings).toHaveLength(1)
+    })
+
+    it('gives only the missing-fields warning when subject_field is set without a valid field', () => {
+        expect(build({ recipient: 'a@b.c', subject_field: 'name' })).toEqual({
+            contactForm: null,
+            warnings: ['no valid `fields` configured — the contact form will not render.'],
+        })
+    })
+
     it('warns when a field shares the honeypot name, without changing the form', () => {
         const { contactForm, warnings } = build({ recipient: 'a@b.c', fields: [{ name: 'website', label: 'Website' }] })
 

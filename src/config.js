@@ -20,11 +20,18 @@ export const CONFIG_FILE = `config/${CONFIG_NAME}.yaml`
 /** How the recipient address is kept out of the readable page source. */
 export const OBFUSCATIONS = ['entities', 'jsassembly']
 
+/**
+ * The field types that can supply the email's subject: a subject is one line
+ * of text, so a `textarea` or a `checkbox` cannot.
+ */
+export const SUBJECT_FIELD_TYPES = ['text', 'email', 'tel', 'select', 'radio']
+
 const DEFAULTS = Object.freeze({
     recipient: null,
     obfuscation: 'entities',
     honeypot: 'website',
     subject: 'Contact form message',
+    subject_field: null,
     submit_label: 'Send message',
     error_required: 'Please fill in all required fields.',
     error_email: 'Please enter a valid email address.',
@@ -55,6 +62,7 @@ const READERS = {
     obfuscation: readObfuscation,
     honeypot: readTrimmed('honeypot'),
     subject: readKey('subject'),
+    subject_field: readTrimmed('subject_field'),
     submit_label: readKey('submit_label'),
     error_required: readKey('error_required'),
     error_email: readKey('error_email'),
@@ -63,6 +71,31 @@ const READERS = {
     intro_text: readKey('intro_text'),
     consent_text: readKey('consent_text'),
     fields: readFields,
+}
+
+// `subject_field` once every key is read, since it may stand above `fields` in
+// the file: the name when a field that can supply the subject has it, else
+// `null` with a warning. Without any valid field it stays silent, because the
+// form does not render and buildContactForm says why.
+function checkSubjectField({ subject_field: name, fields }, warn) {
+    if (name === null || fields.length === 0) return null
+
+    const named = fields.filter((field) => field.name === name)
+    if (named.length === 0) {
+        warn(`ignoring \`subject_field\`, no field is named "${name}".`)
+        return null
+    }
+
+    const unsuitable = named.find((field) => !SUBJECT_FIELD_TYPES.includes(field.type))
+    if (unsuitable) {
+        warn(
+            `ignoring \`subject_field\`, field "${name}" is a ${unsuitable.type}; ` +
+                `use a field of type ${SUBJECT_FIELD_TYPES.join(', ')}.`,
+        )
+        return null
+    }
+
+    return name
 }
 
 /** The full default config, a fresh copy on every call. */
@@ -79,7 +112,9 @@ export function defaults() {
  * @returns {object} the complete, validated config
  */
 export function normalizeConfig(raw, { warn } = {}) {
-    return createConfigReader({ file: CONFIG_FILE, defaults: DEFAULTS, readers: READERS, warn }).normalize(raw)
+    const reader = createConfigReader({ file: CONFIG_FILE, defaults: DEFAULTS, readers: READERS, warn })
+    const config = reader.normalize(raw)
+    return { ...config, subject_field: checkSubjectField(config, reader.warn) }
 }
 
 /**

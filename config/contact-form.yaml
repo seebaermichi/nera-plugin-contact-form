@@ -34,17 +34,26 @@ honeypot: website
 
 # ── Form content ─────────────────────────────────────────────────────────────
 #
-# Every value below is a TRANSLATION KEY. Nera's `t()` helper resolves it for
-# each page's language from `translations:` in config/app.yaml, falling back to
-# the key itself when there is no translation. So:
+# Every value below is a TRANSLATION KEY, unless its comment says otherwise.
+# Nera's `t()` helper resolves it for each page's language from `translations:`
+# in config/app.yaml, falling back to the key itself when there is no
+# translation. So:
 #   • Single-language site — just write the final text (it is its own key).
 #   • Multilingual site    — use short keys here and translate them in app.yaml
 #                            (see the "Translations" example at the foot).
 # One field definition therefore serves every language; you do NOT repeat the
 # fields per language.
 
-# Pre-filled subject line of the generated email.
+# Pre-filled subject line of the generated email, the same for every message.
 subject: Contact form message
+
+# Lets the visitor write (or choose) the subject instead: the `name` of one of
+# the `fields` below, raw data and never translated. That field's value becomes
+# the subject and is left out of the email body; `subject` above is then only
+# used when the visitor leaves the field empty. The field's type must be text,
+# email, tel, select or radio — any other type, or a name no field has, warns
+# and is ignored.
+# subject_field: subject_choice
 
 # Text on the submit button.
 submit_label: Send message

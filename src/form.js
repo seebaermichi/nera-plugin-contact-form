@@ -67,6 +67,10 @@ export function buildContactForm(config, { warn = () => {} } = {}) {
         fields: config.fields,
     }
 
+    // The name of the field whose value is the subject; `subject` is then the
+    // fallback for a field left empty.
+    if (config.subject_field) contactForm.subjectField = config.subject_field
+
     // Injected as HTML by the template, so a privacy-policy link works.
     if (config.intro_text) contactForm.introText = config.intro_text
     if (config.consent_text) contactForm.consentText = config.consent_text

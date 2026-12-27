@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createLogger } from '@nera-static/plugin-utils/log'
 import { captureConsole, tempDir, writeFiles } from '@nera-static/test-utils'
-import { CONFIG_FILE, defaults, loadConfig, normalizeConfig } from '../src/config.js'
+import { CONFIG_FILE, defaults, loadConfig, normalizeConfig, SUBJECT_FIELD_TYPES } from '../src/config.js'
+import { SUPPORTED_TYPES } from '../src/fields.js'
 
 // The plugin's own logger, so the warnings read exactly as a build prints them.
 const { warn } = createLogger('plugin-contact-form')
@@ -28,6 +29,7 @@ describe('normalizeConfig', () => {
             obfuscation: 'entities',
             honeypot: 'website',
             subject: 'Contact form message',
+            subject_field: null,
             submit_label: 'Send message',
             error_required: 'Please fill in all required fields.',
             error_email: 'Please enter a valid email address.',
@@ -147,6 +149,69 @@ describe('normalizeConfig', () => {
         defaults().fields.push({ name: 'x' })
         expect(defaults().fields).toEqual([])
         expect(normalize({}).fields).toEqual([])
+    })
+})
+
+describe('subject_field', () => {
+    const field = (type) => ({ name: 'topic', type, options: ['a', 'b'] })
+    const typeWarning = (type) =>
+        `${prefix}ignoring \`subject_field\`, field "topic" is a ${type}; ` +
+        'use a field of type text, email, tel, select, radio.'
+
+    it.each(['text', 'email', 'tel', 'select', 'radio'])('accepts the name of a %s field', (type) => {
+        expect(normalize({ subject_field: 'topic', fields: [field(type)] }).subject_field).toBe('topic')
+        expect(warnings()).toEqual([])
+    })
+
+    it.each(['textarea', 'checkbox'])('warns about a %s field and ignores the key', (type) => {
+        expect(normalize({ subject_field: 'topic', fields: [field(type)] }).subject_field).toBeNull()
+        expect(warnings()).toEqual([typeWarning(type)])
+    })
+
+    it('knows for every supported type whether it can supply the subject', () => {
+        expect(SUPPORTED_TYPES.filter((type) => !SUBJECT_FIELD_TYPES.includes(type))).toEqual(['textarea', 'checkbox'])
+    })
+
+    it('trims the name', () => {
+        expect(normalize({ subject_field: ' topic ', fields: [field('text')] }).subject_field).toBe('topic')
+        expect(warnings()).toEqual([])
+    })
+
+    it('is checked against the fields wherever it stands in the file', () => {
+        expect(normalize({ fields: [field('text')], subject_field: 'topic' }).subject_field).toBe('topic')
+        expect(warnings()).toEqual([])
+
+        expect(normalize({ fields: [field('textarea')], subject_field: 'topic' }).subject_field).toBeNull()
+        expect(warnings()).toEqual([typeWarning('textarea')])
+    })
+
+    it('warns about a name no field has and changes nothing else', () => {
+        const raw = { recipient: 'hello@example.com', fields: [field('text')] }
+
+        expect(normalize({ ...raw, subject_field: 'Topic' })).toEqual(normalize(raw))
+        expect(warnings()).toEqual([`${prefix}ignoring \`subject_field\`, no field is named "Topic".`])
+    })
+
+    it('warns once about a value that is no name', () => {
+        expect(normalize({ subject_field: 42, fields: [field('text')] }).subject_field).toBeNull()
+        expect(normalize({ subject_field: '  ', fields: [field('text')] }).subject_field).toBeNull()
+        expect(warnings()).toEqual([
+            `${prefix}invalid subject_field 42, ignoring it`,
+            `${prefix}invalid subject_field "  ", ignoring it`,
+        ])
+    })
+
+    it('refuses a name shared with a field that cannot supply the subject', () => {
+        expect(normalize({ subject_field: 'topic', fields: [field('text'), field('textarea')] }).subject_field).toBeNull()
+        expect(warnings()).toEqual([typeWarning('textarea')])
+    })
+
+    it('adds no warning of its own when there is no valid field', () => {
+        expect(normalize({ subject_field: 'topic' }).subject_field).toBeNull()
+        expect(warnings()).toEqual([])
+
+        expect(normalize({ subject_field: 'topic', fields: ['x'] }).subject_field).toBeNull()
+        expect(warnings()).toEqual([`${prefix}ignoring a field that is not a mapping.`])
     })
 })
 
