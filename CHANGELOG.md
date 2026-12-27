@@ -9,10 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
--   `subject_field` in `config/contact-form.yaml`: the `name` of a field whose value becomes the subject of the email and leaves the body. It takes a field of type `text`, `email`, `tel`, `select` or `radio`; a `select` or `radio` supplies the label of the chosen option. When the visitor leaves the field empty, the fixed `subject` is used. If the form has one other field, the body is that field's value without its label; with more, the `label: value` lines stay. Line breaks a visitor types into a `textarea` are then sent as `\r\n`. A name no field has, or a field of type `textarea` or `checkbox`, prints a warning and the key is ignored. Without the key the markup and the email are the same as before.
+-   `subject_field` in `config/contact-form.yaml`: the `name` of a field whose value becomes the subject of the email and leaves the body. It takes a field of type `text`, `email`, `tel`, `select` or `radio`; a `select` or `radio` supplies the label of the chosen option. When the visitor leaves the field empty, the fixed `subject` is used. If the form has one other field, the body is that field's value without its label; with more, the `label: value` lines stay. A name no field has, or a field of type `textarea` or `checkbox`, prints a warning and the key is ignored. Without the key the markup is the same as before, and so is the email except for the line breaks below.
 -   `app.contactForm.subjectField` and `subjectField` in the `data-contact-config` block, both only with a valid `subject_field`.
 
 A template published by an earlier version does not pass the key on to the script. To use `subject_field`, publish it again with `npx nera-contact-form --force`, which discards your edits to the copy.
+
+### Fixed
+
+-   Line breaks a visitor types into a `textarea` reach the mail client as `%0D%0A`, the form a `mailto:` body requires. They were sent as a bare `%0A`. This applies with and without `subject_field`.
 
 ## [2.0.1] - 2026-12-08
 

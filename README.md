@@ -268,6 +268,8 @@ defaults. Configuration is read fresh on every build.
 - **`label`** defaults to `name`; it is used in the form and as the prefix for
   that field's line in the email body (with `subject_field` the body can be a
   value alone, see [Subject line](#subject-line)).
+- **Line breaks** a visitor types into a `textarea` are sent as `%0D%0A`, the form
+  a `mailto:` body requires.
 - **`required: true`** is validated in the browser before the `mailto:` link is
   built. Only the literal `true` counts. For a `radio` group it means at least
   one option must be chosen; for a `checkbox` it means the box must be **ticked**

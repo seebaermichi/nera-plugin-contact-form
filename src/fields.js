@@ -14,8 +14,8 @@ const hasOptions = (type) => type === 'select' || type === 'radio'
 /**
  * The `options` of a select or radio field as `{ value, label }` pairs. An
  * entry is a bare scalar (used for both) or a mapping. `label` is a
- * translation key resolved in the template; `value` is the raw data sent in
- * the email and is never translated.
+ * translation key resolved in the template, and the text the email carries.
+ * `value` is the raw form value and is never translated.
  * @param {unknown} options
  * @returns {{ value: string, label: string }[]}
  */

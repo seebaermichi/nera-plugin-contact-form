@@ -192,12 +192,8 @@ function composeEmail(fields, config) {
         .filter((entry) => entry !== null)
     const lines = entries.map((entry) => `${entry.label}: ${entry.value}`)
 
-    if (subjectControls.length === 0) {
-        return { subject: fixedSubject, body: lines.join('\r\n') }
-    }
-
-    const parts =
-        countFields(rest) === 1 ? entries.map((entry) => entry.value) : lines
+    const valueOnly = subjectControls.length > 0 && countFields(rest) === 1
+    const parts = valueOnly ? entries.map((entry) => entry.value) : lines
 
     return {
         subject: readSubject(subjectControls, booleanLabels) || fixedSubject,

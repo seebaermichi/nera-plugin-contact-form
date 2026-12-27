@@ -415,20 +415,20 @@ const mailto = (subject, body) =>
     `mailto:hi@x.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 
 describe('the email without `subject_field`', () => {
-    it('carries the fixed subject and every field as `label: value`, unchanged since 2.0.1', () => {
+    it('carries the fixed subject and every field as `label: value`', () => {
         const ctx = boot(ALL_TYPES)
         fillAllTypes(ctx)
 
         ctx.submit()
 
         // Written out, not built with mailto(): the exact bytes 2.0.1 sent,
-        // the textarea's line break as a bare %0A included.
+        // except for the textarea's line break, a bare %0A there.
         expect(ctx.location.href).toBe(
             'mailto:hi@x.com?subject=Fixed%20%26%20subject&body=' +
                 'Subject%3A%20%20Gr%C3%BC%C3%9Fe%20%26%20Fragen%20%0D%0A' +
                 'Email%3A%20jane%40example.com%0D%0A' +
                 'Phone%3A%20%2B49%2030%201%0D%0A' +
-                'Message%3A%20One%0ATwo%20%26%20drei%0D%0A' +
+                'Message%3A%20One%0D%0ATwo%20%26%20drei%0D%0A' +
                 'Topic%3A%20%C3%84rger%0D%0A' +
                 'Reply%20by%3A%20By%20phone%0D%0A' +
                 'News%3A%20No',
@@ -442,6 +442,19 @@ describe('the email without `subject_field`', () => {
         ctx.submit()
 
         expect(ctx.location.href).toBe(mailto('Fixed', 'Message: Hallo'))
+    })
+
+    it.each([
+        ['\\n', 'One\nTwo', 'One%0D%0ATwo'],
+        ['\\r\\n', 'One\r\nTwo', 'One%0D%0ATwo'],
+        ['a blank line', 'One\n\nTwo', 'One%0D%0A%0D%0ATwo'],
+    ])('sends %s in a textarea as an encoded CRLF', (_, text, encoded) => {
+        const ctx = boot('recipient: hi@x.com\nsubject: Fixed\nfields:\n  - { name: message, label: Message, type: textarea }')
+        ctx.set('message', text)
+
+        ctx.submit()
+
+        expect(ctx.location.href).toBe(`mailto:hi@x.com?subject=Fixed&body=Message%3A%20${encoded}`)
     })
 })
 
@@ -617,7 +630,7 @@ fields:
 
         ctx.submit()
 
-        expect(ctx.location.href).toBe(mailto('Fixed', 'Subject: Test\r\nMessage: Eins\nZwei'))
+        expect(ctx.location.href).toBe(mailto('Fixed', 'Subject: Test\r\nMessage: Eins\r\nZwei'))
     })
 
     it('mails as before when a customized template dropped the named field', () => {
