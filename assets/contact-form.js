@@ -2,8 +2,8 @@
 // public/_nera/contact-form.js, where the contact-form template loads it. It
 // is pure behavior: it contains no user-facing text and no configuration.
 // Everything it needs — messages,
-// checkbox labels, the subject, the honeypot field name, the error class — is
-// read at runtime from the inert JSON block the template renders
+// checkbox labels, the subject, the name of the field that supplies it, the
+// error class — is read at runtime from the inert JSON block the template renders
 // (`[data-contact-config]`), so all of it stays configurable and translatable
 // from YAML. On submit it builds a `mailto:` link and hands it to the mail
 // client; it makes no network request.
@@ -70,17 +70,13 @@ function setupForm(form) {
             return
         }
 
-        const body = fields
-            .map((field) => collectValue(field, config.booleanLabels || {}))
-            .filter((entry) => entry !== null)
-            .map((entry) => `${entry.label}: ${entry.value}`)
-            .join('\r\n')
+        const { subject, body } = composeEmail(fields, config)
 
         const mailto =
             'mailto:' +
             recipient +
             '?subject=' +
-            encodeURIComponent(config.subject || '') +
+            encodeURIComponent(subject) +
             '&body=' +
             encodeURIComponent(body)
 
@@ -179,6 +175,73 @@ function collectValue(field, booleanLabels) {
     }
 
     return { label, value: field.value }
+}
+
+// The email's `{ subject, body }`. By default the subject is the configured one
+// and the body holds every field as `label: value`. A field named by
+// `subjectField` supplies the subject instead and leaves the body; when the
+// form then has a single field left, the body is that field's value alone. A
+// template published before 2.1.0 has no `subjectField` and gets the default.
+function composeEmail(fields, config) {
+    const booleanLabels = config.booleanLabels || {}
+    const fixedSubject = config.subject || ''
+    const subjectControls = findSubjectControls(fields, config.subjectField)
+    const rest = fields.filter((field) => !subjectControls.includes(field))
+    const entries = rest
+        .map((field) => collectValue(field, booleanLabels))
+        .filter((entry) => entry !== null)
+    const lines = entries.map((entry) => `${entry.label}: ${entry.value}`)
+
+    if (subjectControls.length === 0) {
+        return { subject: fixedSubject, body: lines.join('\r\n') }
+    }
+
+    const parts =
+        countFields(rest) === 1 ? entries.map((entry) => entry.value) : lines
+
+    return {
+        subject: readSubject(subjectControls, booleanLabels) || fixedSubject,
+        // A textarea's line breaks are bare \n, a mailto: body needs \r\n.
+        body: parts.join('\r\n').replace(/\r\n|\r|\n/g, '\r\n'),
+    }
+}
+
+// The controls of the field called `name`: one control, or every button of a
+// radio group. Of two fields that share the name, the first supplies the
+// subject and the other stays in the body.
+function findSubjectControls(fields, name) {
+    const first = name && fields.find((field) => field.name === name)
+    if (!first) {
+        return []
+    }
+    if (fieldType(first) !== 'radio') {
+        return [first]
+    }
+    return fields.filter(
+        (field) => field.name === name && fieldType(field) === 'radio',
+    )
+}
+
+// The subject the visitor wrote or chose, on one line. It is empty when the
+// control's value is blank, so the label of a `Please choose` option with an
+// empty value never becomes the subject.
+function readSubject(controls, booleanLabels) {
+    const source = controls.find(
+        (field) => fieldType(field) !== 'radio' || field.checked,
+    )
+    if (!source || source.value.trim() === '') {
+        return ''
+    }
+    return collectValue(source, booleanLabels).value.replace(/\s+/g, ' ').trim()
+}
+
+// How many fields the controls make up, a radio group counting once.
+function countFields(controls) {
+    return new Set(
+        controls.map((field) =>
+            fieldType(field) === 'radio' ? field.name : field,
+        ),
+    ).size
 }
 
 function findMissingRequired(fields) {

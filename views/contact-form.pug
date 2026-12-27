@@ -16,7 +16,8 @@
 //- client script finds everything through them:
 //-   data-contact-form       the <form>
 //-   data-contact-config      the JSON config block (messages, labels, subject,
-//-                            error class) — inert data, not code
+//-                            the subject field's name, error class) — inert
+//-                            data, not code
 //-   data-contact-field       every field whose value goes into the email
 //-   data-contact-label       that field's (resolved) label for the email body
 //-   data-contact-status      the validation-message region
@@ -45,6 +46,9 @@ if cf && cf.fields && cf.fields.length > 0
                     unchecked: tr(cf.booleanLabels.unchecked)
                 }
             }
+            // The name of the field that supplies the subject, raw data and
+            // no translation key. Only there when `subject_field` is set.
+            if (cf.subjectField) clientConfig.subjectField = cf.subjectField
             var clientConfigJson = JSON.stringify(clientConfig).replace(/</g, '\\u003c')
         script(type='application/json', data-contact-config)!= clientConfigJson
 

@@ -42,9 +42,10 @@ fields:${BASE_FIELDS}
 
 // Build the form through the real hook for a config, render the template
 // (with an optional translation map, as core supplies `t`) and run the client
-// against it.
-const boot = (configYaml, translations) => {
-    const html = renderForm(appFor(configYaml), translations)
+// against it. `customize` changes the rendered HTML first, as a site's own copy
+// of the template would.
+const boot = (configYaml, { translations, customize = (html) => html } = {}) => {
+    const html = customize(renderForm(appFor(configYaml), translations))
 
     const window = new Window({ url: 'https://site.test/' })
     const { document } = window
@@ -257,7 +258,7 @@ fields:
     }
 
     it('uses the translated subject, labels and checkbox label in the email', () => {
-        const ctx = boot(KEYED, DE)
+        const ctx = boot(KEYED, { translations: DE })
         ctx.set('name', 'Hans')
         ctx.document.querySelector('[name="news"]').checked = true
 
@@ -271,7 +272,7 @@ fields:
     })
 
     it('shows the translated required message', () => {
-        const ctx = boot(KEYED, DE)
+        const ctx = boot(KEYED, { translations: DE })
 
         ctx.submit()
 
@@ -326,7 +327,7 @@ fields:
     })
 
     it('writes the translated label of the checked radio', () => {
-        const ctx = boot(withRadio(false), { Evenings: 'Abends' })
+        const ctx = boot(withRadio(false), { translations: { Evenings: 'Abends' } })
         ctx.document.querySelector('#contact-pref-1').checked = true
 
         ctx.submit()
@@ -384,5 +385,249 @@ fields:
         ctx.document.querySelector('#contact-pref-0').checked = true
         ctx.submit()
         expect(ctx.location.href).toContain('mailto:')
+    })
+})
+
+// Every field type, the first one named like the config key `subject`.
+const ALL_TYPES = `
+recipient: hi@x.com
+subject: Fixed & subject
+fields:
+    - { name: subject, label: Subject }
+    - { name: email, label: Email, type: email }
+    - { name: phone, label: Phone, type: tel }
+    - { name: message, label: Message, type: textarea }
+    - { name: topic, label: Topic, type: select, options: [{ value: a, label: Ärger }, { value: b, label: Other }] }
+    - { name: reply, label: Reply by, type: radio, options: [{ value: m, label: Mail }, { value: p, label: By phone }] }
+    - { name: news, label: News, type: checkbox }
+`
+
+const fillAllTypes = ({ document, set }) => {
+    set('subject', ' Grüße & Fragen ')
+    set('email', 'jane@example.com')
+    set('phone', '+49 30 1')
+    set('message', 'One\nTwo & drei')
+    set('topic', 'a')
+    document.querySelector('#contact-reply-1').checked = true
+}
+
+const mailto = (subject, body) =>
+    `mailto:hi@x.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+
+describe('the email without `subject_field`', () => {
+    it('carries the fixed subject and every field as `label: value`, unchanged since 2.0.1', () => {
+        const ctx = boot(ALL_TYPES)
+        fillAllTypes(ctx)
+
+        ctx.submit()
+
+        // Written out, not built with mailto(): the exact bytes 2.0.1 sent,
+        // the textarea's line break as a bare %0A included.
+        expect(ctx.location.href).toBe(
+            'mailto:hi@x.com?subject=Fixed%20%26%20subject&body=' +
+                'Subject%3A%20%20Gr%C3%BC%C3%9Fe%20%26%20Fragen%20%0D%0A' +
+                'Email%3A%20jane%40example.com%0D%0A' +
+                'Phone%3A%20%2B49%2030%201%0D%0A' +
+                'Message%3A%20One%0ATwo%20%26%20drei%0D%0A' +
+                'Topic%3A%20%C3%84rger%0D%0A' +
+                'Reply%20by%3A%20By%20phone%0D%0A' +
+                'News%3A%20No',
+        )
+    })
+
+    it('keeps the label of an only field', () => {
+        const ctx = boot('recipient: hi@x.com\nsubject: Fixed\nfields:\n  - { name: message, label: Message, type: textarea }')
+        ctx.set('message', 'Hallo')
+
+        ctx.submit()
+
+        expect(ctx.location.href).toBe(mailto('Fixed', 'Message: Hallo'))
+    })
+})
+
+describe('the email with `subject_field`', () => {
+    const SUBJECT_AND_MESSAGE = `
+recipient: hi@x.com
+subject: Fixed
+subject_field: topic
+fields:
+    - { name: topic, label: Subject }
+    - { name: message, label: Message, type: textarea }
+`
+
+    // A form whose subject comes from `topic`, with the fields a test names.
+    const withFields = (...fields) =>
+        ['recipient: hi@x.com', 'subject: Fixed', 'subject_field: topic', 'fields:', ...fields.map((field) => `    - ${field}`)].join('\n')
+
+    const MESSAGE = '{ name: message, label: Message, type: textarea }'
+    const REPLY = '{ name: reply, label: Reply by, type: radio, options: [Mail, Phone] }'
+
+    it('mails the field as the subject and the only other field without its label', () => {
+        const ctx = boot(SUBJECT_AND_MESSAGE)
+        ctx.set('topic', 'Test')
+        ctx.set('message', 'Hallo')
+
+        ctx.submit()
+
+        expect(ctx.location.href).toBe('mailto:hi@x.com?subject=Test&body=Hallo')
+    })
+
+    it.each([['empty', ''], ['blank', '   ']])('falls back to the fixed subject when the field is %s', (_, value) => {
+        const ctx = boot(SUBJECT_AND_MESSAGE)
+        ctx.set('topic', value)
+        ctx.set('message', 'Hallo')
+
+        ctx.submit()
+
+        expect(ctx.location.href).toBe(mailto('Fixed', 'Hallo'))
+    })
+
+    it('puts the subject on one trimmed line and keeps umlauts, `&` and line breaks', () => {
+        const ctx = boot(SUBJECT_AND_MESSAGE)
+        ctx.set('topic', '  Grüße \t &  Fragen? ')
+        ctx.set('message', 'Zeile 1 & ä\nZeile 2\n\nEnde = 100 %')
+
+        ctx.submit()
+
+        expect(ctx.location.href).toBe(mailto('Grüße & Fragen?', 'Zeile 1 & ä\r\nZeile 2\r\n\r\nEnde = 100 %'))
+    })
+
+    it('keeps the `label: value` lines with two fields left, one of them unanswered', () => {
+        const ctx = boot(withFields('{ name: name, label: Name }', '{ name: topic, label: Subject }', MESSAGE))
+        ctx.set('topic', 'Test')
+        ctx.set('message', 'Eins\nZwei')
+
+        ctx.submit()
+
+        expect(ctx.location.href).toBe(mailto('Test', 'Name: \r\nMessage: Eins\r\nZwei'))
+    })
+
+    it('counts an unanswered radio group as a field, so the message keeps its label', () => {
+        const ctx = boot(withFields('{ name: topic, label: Subject }', MESSAGE, REPLY))
+        ctx.set('topic', 'Test')
+        ctx.set('message', 'Hallo')
+
+        ctx.submit()
+
+        expect(ctx.location.href).toBe(mailto('Test', 'Message: Hallo'))
+    })
+
+    it('counts a radio group once when it is the only field left', () => {
+        const ctx = boot(withFields('{ name: topic, label: Subject }', REPLY))
+        ctx.set('topic', 'Test')
+        ctx.document.querySelector('#contact-reply-1').checked = true
+
+        ctx.submit()
+
+        expect(ctx.location.href).toBe(mailto('Test', 'Phone'))
+    })
+
+    it('mails an only checkbox as its Yes/No text', () => {
+        const ctx = boot(withFields('{ name: topic, label: Subject }', '{ name: news, label: News, type: checkbox }'))
+        ctx.set('topic', 'Test')
+
+        ctx.submit()
+
+        expect(ctx.location.href).toBe(mailto('Test', 'No'))
+    })
+
+    it('mails an empty body when the subject field is the only one', () => {
+        const ctx = boot(withFields('{ name: topic, label: Subject }'))
+        ctx.set('topic', 'Test')
+
+        ctx.submit()
+
+        expect(ctx.location.href).toBe(mailto('Test', ''))
+    })
+
+    it('uses the translated label of the selected option', () => {
+        const ctx = boot(
+            withFields('{ name: topic, label: Topic, type: select, options: [{ value: a, label: topic_a }, { value: b, label: topic_b }] }', MESSAGE),
+            { translations: { topic_b: 'Ein Angebot' } },
+        )
+        ctx.set('topic', 'b')
+        ctx.set('message', 'Hallo')
+
+        ctx.submit()
+
+        expect(ctx.location.href).toBe(mailto('Ein Angebot', 'Hallo'))
+    })
+
+    it('falls back to the fixed subject for an option with an empty value', () => {
+        const ctx = boot(withFields('{ name: topic, label: Topic, type: select, options: [{ value: "", label: Please choose }, Repair] }', MESSAGE))
+        ctx.set('message', 'Hallo')
+
+        ctx.submit()
+
+        expect(ctx.location.href).toBe(mailto('Fixed', 'Hallo'))
+    })
+
+    const RADIO = '{ name: topic, label: Topic, type: radio, options: [{ value: a, label: A quote }, { value: b, label: A repair }] }'
+
+    it('uses the label of the checked radio and drops the whole group from the body', () => {
+        const ctx = boot(withFields(RADIO, MESSAGE))
+        ctx.document.querySelector('#contact-topic-1').checked = true
+        ctx.set('message', 'Hallo')
+
+        ctx.submit()
+
+        expect(ctx.location.href).toBe(mailto('A repair', 'Hallo'))
+    })
+
+    it('falls back to the fixed subject for a radio group without a choice', () => {
+        const ctx = boot(withFields(RADIO, MESSAGE))
+        ctx.set('message', 'Hallo')
+
+        ctx.submit()
+
+        expect(ctx.location.href).toBe(mailto('Fixed', 'Hallo'))
+    })
+
+    it('keeps the text of a second field with the same name in the body', () => {
+        const ctx = boot(withFields('{ name: topic, label: Subject }', '{ name: topic, label: Details }', MESSAGE))
+        const [subject, details] = ctx.document.querySelectorAll('[name="topic"]')
+        subject.value = 'Test'
+        details.value = 'More'
+        ctx.set('message', 'Hallo')
+
+        ctx.submit()
+
+        expect(ctx.location.href).toBe(mailto('Test', 'Details: More\r\nMessage: Hallo'))
+    })
+
+    it('still requires a required subject field', () => {
+        const ctx = boot(withFields('{ name: topic, label: Subject, required: true }', MESSAGE))
+        ctx.set('message', 'Hallo')
+
+        ctx.submit()
+
+        expect(ctx.location.href).toBe(null)
+        expect(ctx.document.querySelector('[name="topic"]').getAttribute('aria-invalid')).toBe('true')
+    })
+
+    it('mails as before with a template of 2.0.x, whose config block has no `subjectField`', () => {
+        const ctx = boot(SUBJECT_AND_MESSAGE, {
+            customize: (html) => {
+                expect(html).toContain(',"subjectField":"topic"')
+                return html.replace(',"subjectField":"topic"', '')
+            },
+        })
+        ctx.set('topic', 'Test')
+        ctx.set('message', 'Eins\nZwei')
+
+        ctx.submit()
+
+        expect(ctx.location.href).toBe(mailto('Fixed', 'Subject: Test\r\nMessage: Eins\nZwei'))
+    })
+
+    it('mails as before when a customized template dropped the named field', () => {
+        const ctx = boot(SUBJECT_AND_MESSAGE, {
+            customize: (html) => html.replace('name="topic"', 'name="other"'),
+        })
+        ctx.set('message', 'Hallo')
+
+        ctx.submit()
+
+        expect(ctx.location.href).toBe(mailto('Fixed', 'Subject: \r\nMessage: Hallo'))
     })
 })

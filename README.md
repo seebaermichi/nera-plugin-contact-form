@@ -21,6 +21,8 @@ site — which makes it about as privacy-friendly as a contact form gets (see
 - Fields declared in `config/contact-form.yaml`: `text`, `email`, `tel`,
   `textarea`, `select`, `checkbox`, `radio`
 - Builds a `mailto:` link from the fields and opens the mail client
+- A fixed subject line, or one the visitor writes or chooses in a field
+  (`subject_field`)
 - **Translatable** via Nera's own `t()` helper — fields declared once, labels
   and messages resolved per page language from `config/app.yaml`
 - All user-facing text is configurable and translatable — the shipped client
@@ -159,6 +161,7 @@ app.contactForm = {
     ],
     recipient: '&#104;&#101;…',  // entities mode only
     // recipientCodes: '[104,101,…]' — jsassembly mode only, a JSON string
+    // subjectField: 'topic' — a field's name, present only with a valid `subject_field`
     // introText / consentText — present only when configured
 }
 ```
@@ -186,7 +189,8 @@ is not set, and the form does not render. The build still succeeds.
 | `recipient` | none | where the message is addressed; required |
 | `obfuscation` | `entities` | `entities` or `jsassembly`, see [Recipient obfuscation](#recipient-obfuscation) |
 | `honeypot` | `website` | name of the decoy field |
-| `subject` | `Contact form message` | subject line of the email |
+| `subject` | `Contact form message` | subject line of the email; with `subject_field`, used when that field is empty |
+| `subject_field` | none | `name` of the field whose value is the subject, see [Subject line](#subject-line) |
 | `submit_label` | `Send message` | text on the submit button |
 | `error_required` | `Please fill in all required fields.` | message for a missing required field |
 | `error_email` | `Please enter a valid email address.` | message for a malformed email address |
@@ -209,6 +213,7 @@ honeypot: website                     # name of the decoy field
 
 # ── Form content (each value is a translation key — see Translations) ──
 subject: Contact form message
+# subject_field: topic                # a field's name: its value is the subject
 submit_label: Send message
 error_required: Please fill in all required fields.
 error_email: Please enter a valid email address.
@@ -261,7 +266,8 @@ defaults. Configuration is read fresh on every build.
 - **`type`** defaults to `text`. An unknown type falls back to `text` with a
   warning rather than breaking the build.
 - **`label`** defaults to `name`; it is used in the form and as the prefix for
-  that field's line in the email body.
+  that field's line in the email body (with `subject_field` the body can be a
+  value alone, see [Subject line](#subject-line)).
 - **`required: true`** is validated in the browser before the `mailto:` link is
   built. Only the literal `true` counts. For a `radio` group it means at least
   one option must be chosen; for a `checkbox` it means the box must be **ticked**
@@ -285,10 +291,49 @@ defaults. Configuration is read fresh on every build.
   is a **translation key** — see [Translations](#translations). `name` and
   option `value`s are raw data and are never translated.
 
+### Subject line
+
+`subject` is fixed text (a translation key), the same for every message.
+`subject_field` is the `name` of one of your `fields` (raw data, never
+translated) and lets the visitor write or choose the subject:
+
+```yaml
+recipient: hello@example.com
+subject: Contact form message
+subject_field: topic
+fields:
+    - { name: topic, label: Subject }
+    - { name: message, label: Message, type: textarea, required: true }
+```
+
+A visitor who enters `Test` and `Hallo` gets an email with the subject `Test`
+and the body `Hallo`. Without `subject_field` the subject would be `Contact form
+message` and the body `Subject: Test` and `Message: Hallo`, one per line.
+
+- The field supplies the subject and is left out of the body. A `select` or
+  `radio` supplies the label of the chosen option.
+- When the visitor leaves the field empty, chooses no `radio` option, or
+  chooses one with an empty `value`, the fixed `subject` is used. Set
+  `required: true` on the field to insist on an answer.
+- With exactly one other field in the form, the body is that field's value
+  without a label. With more, each keeps its `label: value` line, and an
+  unanswered field still counts.
+- The field's type must be `text`, `email`, `tel`, `select` or `radio`. A
+  `textarea`, a `checkbox` or a name no field has prints a warning, and the form
+  works as without the key (see [Warnings](#️-warnings)).
+- If two fields share the name, the first supplies the subject and the other
+  stays in the body.
+
+> **Published the template before 2.1.0?** It does not pass `subject_field` on
+> to the script, so the key has no effect. Publish it again with
+> `npx nera-contact-form --force` (this discards your edits to the copy, see
+> [Template Publishing](#️-template-publishing)).
+
 ### How the config reaches the browser
 
-All configurable text (messages, checkbox labels, subject, error class) is
-rendered into an **inert `<script type="application/json">` block** in the form.
+All configurable text (messages, checkbox labels, subject, error class) and the
+name of the `subject_field` are rendered into an **inert
+`<script type="application/json">` block** in the form.
 That block is *data, not code* — the browser never executes it; the client
 script reads it at runtime. This is why the plugin's `contact-form.js` hard-codes
 no strings and everything stays translatable. The recipient is carried
@@ -421,8 +466,8 @@ template, keep these exact hooks or the script stops working:
 | Attribute | On | Purpose |
 | --------- | -- | ------- |
 | `data-contact-form` | the `<form>` | the form to enhance |
-| `data-contact-config` | a `<script type="application/json">` | messages, labels, subject, error class |
-| `data-contact-field` | every real input/select/textarea | its value goes into the email |
+| `data-contact-config` | a `<script type="application/json">` | messages, labels, subject, the subject field's name (`subjectField`, optional), error class |
+| `data-contact-field` | every real input/select/textarea | its value goes into the email; the control's `name` is what `subject_field` refers to |
 | `data-contact-label` | each field | that field's label for the email body |
 | `data-contact-status` | one element | where validation messages are written |
 | `data-contact-recipient` / `data-contact-recipient-codes` | one element | the obfuscated recipient |
@@ -530,6 +575,8 @@ Each problem prints one line and the build goes on:
 ⚠️ plugin-contact-form: config/contact-form.yaml: ignoring a field with no `name`.
 ⚠️ plugin-contact-form: config/contact-form.yaml: unknown field type "color" for "favourite", falling back to "text".
 ⚠️ plugin-contact-form: config/contact-form.yaml: field "topic" is a select with no valid options.
+⚠️ plugin-contact-form: config/contact-form.yaml: ignoring `subject_field`, no field is named "topc".
+⚠️ plugin-contact-form: config/contact-form.yaml: ignoring `subject_field`, field "message" is a textarea; use a field of type text, email, tel, select, radio.
 ⚠️ plugin-contact-form: config/contact-form.yaml: invalid obfuscation "js-assembly", using "entities"
 ⚠️ plugin-contact-form: config/contact-form.yaml: invalid recipient 42, ignoring it
 ⚠️ plugin-contact-form: config/contact-form.yaml: invalid subject "", using "Contact form message"

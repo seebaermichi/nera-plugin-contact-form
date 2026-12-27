@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-27
+
+### Added
+
+-   `subject_field` in `config/contact-form.yaml`: the `name` of a field whose value becomes the subject of the email and leaves the body. It takes a field of type `text`, `email`, `tel`, `select` or `radio`; a `select` or `radio` supplies the label of the chosen option. When the visitor leaves the field empty, the fixed `subject` is used. If the form has one other field, the body is that field's value without its label; with more, the `label: value` lines stay. Line breaks a visitor types into a `textarea` are then sent as `\r\n`. A name no field has, or a field of type `textarea` or `checkbox`, prints a warning and the key is ignored. Without the key the markup and the email are the same as before.
+-   `app.contactForm.subjectField` and `subjectField` in the `data-contact-config` block, both only with a valid `subject_field`.
+
+A template published by an earlier version does not pass the key on to the script. To use `subject_field`, publish it again with `npx nera-contact-form --force`, which discards your edits to the copy.
+
 ## [2.0.1] - 2026-12-08
 
 ### Fixed

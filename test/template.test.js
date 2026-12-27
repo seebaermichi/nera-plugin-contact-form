@@ -46,6 +46,17 @@ describe('views/contact-form.pug', () => {
         expect(configBlock(html).subject).toBe('a </script> b')
     })
 
+    it('has no `subjectField` in the config block without `subject_field`', () => {
+        expect(Object.keys(configBlock(renderForm(appFor(CONFIG)))))
+            .toEqual(['subject', 'errorClass', 'messages', 'booleanLabels'])
+    })
+
+    it('carries the name of the `subject_field` in the config block, untranslated', () => {
+        const html = renderForm(appFor(`subject_field: name\n${CONFIG}`), { name: 'Name' })
+
+        expect(configBlock(html).subjectField).toBe('name')
+    })
+
     it('puts no honeypot-specific attribute on the decoy field', () => {
         const html = renderForm(appFor(CONFIG))
 
